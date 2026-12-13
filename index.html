@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Color Eggs Vocabulary Game!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka', sans-serif;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 50%, #ffffff 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      border-bottom: 3px solid #bae6fd;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.1);
+    }
+
+    .game-title {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #f8fafc;
+      border: 2.5px solid #cbd5e1;
+      color: #1e293b;
+      padding: 6px 16px;
+      border-radius: 22px;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .pill.score {
+      background: #fef9c3;
+      border-color: #facc15;
+      color: #854d0e;
+    }
+
+    .container {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 1020px;
+      padding: 24px 20px 36px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Turn / Status Toast */
+    .turn-banner {
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      color: #0369a1;
+      padding: 10px 26px;
+      border-radius: 26px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 22px;
+      box-shadow: 0 5px 0 rgba(56, 189, 248, 0.2);
+      text-align: center;
+    }
+
+    /* 6 Colorful Eggs Grid */
+    .eggs-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(220px, 1fr));
+      gap: 26px;
+    }
+
+    .egg-card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      padding: 24px 18px 20px;
+      border: 4px solid #cbd5e1;
+      box-shadow: 0 9px 0 rgba(15, 23, 42, 0.07);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .egg-card:hover {
+      transform: translateY(-7px) scale(1.02);
+      box-shadow: 0 15px 0 rgba(15, 23, 42, 0.09);
+    }
+
+    .egg-svg-wrap {
+      width: 118px;
+      height: 138px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+
+    .egg-card:hover .egg-svg-wrap {
+      transform: rotate(-4deg) scale(1.05);
+    }
+
+    .egg-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .egg-tap-pill {
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 6px 18px;
+      border-radius: 18px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    /* Inside Egg Stage (One picture at a time) */
+    .inside-stage {
+      display: none;
+      width: 100%;
+      max-width: 640px;
+      background: #ffffff;
+      border-radius: 32px;
+      padding: 24px 26px 28px;
+      border: 4px solid #cbd5e1;
+      box-shadow: 0 10px 0 rgba(15, 23, 42, 0.08);
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .inside-stage.active {
+      display: flex;
+    }
+
+    .stage-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .egg-badge {
+      font-size: 1.2rem;
+      font-weight: 700;
+      padding: 6px 18px;
+      border-radius: 20px;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .step-badge {
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 6px 16px;
+      border-radius: 20px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .question-text {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 2px 0;
+    }
+
+    .single-pic-frame {
+      width: 100%;
+      max-width: 420px;
+      height: 270px;
+      background: #f8fafc;
+      border: 3.5px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .single-pic-frame img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+
+    .answer-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+    }
+
+    .reveal-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: 2.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .revealed-word {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 6px 20px;
+      border-radius: 20px;
+    }
+
+    .judge-buttons {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 4px;
+    }
+
+    .judge-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      padding: 16px 20px;
+      border-radius: 24px;
+      border: 3.5px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .judge-btn:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.03);
+    }
+
+    .judge-btn:active {
+      transform: translateY(2px);
+    }
+
+    .judge-btn.correct {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #15803d;
+      box-shadow: 0 6px 0 #86efac;
+    }
+
+    .judge-btn.wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #b91c1c;
+      box-shadow: 0 6px 0 #fca5a5;
+    }
+
+    /* Finished Screen */
+    .finish-card {
+      display: none;
+      background: #ffffff;
+      border: 4px solid #facc15;
+      border-radius: 32px;
+      padding: 36px 32px;
+      text-align: center;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 10px 0 rgba(250, 204, 21, 0.25);
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .finish-card.active {
+      display: flex;
+    }
+
+    .bottom-controls {
+      margin-top: 26px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding: 10px 22px;
+      border-radius: 24px;
+      border: 2.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .btn:hover {
+      background: #f8fafc;
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 780px) {
+      .eggs-grid {
+        grid-template-columns: repeat(2, minmax(160px, 1fr));
+        gap: 16px;
+      }
+      .game-title {
+        font-size: 1.35rem;
+      }
+      .question-text {
+        font-size: 1.65rem;
+      }
+      .single-pic-frame {
+        height: 220px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .eggs-grid {
+        grid-template-columns: 1fr;
+      }
+      .judge-buttons {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <svg class="bg-decor" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <circle cx="120" cy="140" r="55" fill="#ffffff" opacity="0.8"/>
+    <circle cx="170" cy="135" r="65" fill="#ffffff" opacity="0.8"/>
+    <circle cx="1290" cy="190" r="55" fill="#ffffff" opacity="0.8"/>
+    <circle cx="1345" cy="180" r="65" fill="#ffffff" opacity="0.8"/>
+  </svg>
+
+  <header>
+    <div class="game-title">
+      <span>🥚 Color Eggs Review! ✨</span>
+    </div>
+    <div class="hud-group">
+      <div class="pill" id="eggs-left-pill">Eggs Left: 6</div>
+      <div class="pill score" id="score-pill">⭐ Correct: 0</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="turn-banner" id="turn-banner">Pick a Color Egg! 🥚</div>
+
+    <!-- 6 Eggs Grid -->
+    <div class="eggs-grid" id="eggs-grid"></div>
+
+    <!-- Inside Selected Egg (One picture at a time) -->
+    <div class="inside-stage" id="inside-stage">
+      <div class="stage-top">
+        <div class="egg-badge" id="current-egg-badge">Orange Egg</div>
+        <div class="step-badge" id="step-badge">Picture 1 / 3</div>
+      </div>
+
+      <div class="question-text">What is this?</div>
+
+      <div class="single-pic-frame" id="pic-frame" title="Tap to hear word">
+        <img id="current-img" src="" alt="" />
+      </div>
+
+      <div class="answer-row">
+        <button class="reveal-btn" id="reveal-btn" onclick="revealCurrentWord()">🔊 Check Word</button>
+        <div class="revealed-word" id="revealed-word" style="display:none;"></div>
+      </div>
+
+      <div class="judge-buttons">
+        <button class="judge-btn correct" onclick="handleAnswer(true)">✔ Correct</button>
+        <button class="judge-btn wrong" onclick="handleAnswer(false)">✖ Wrong</button>
+      </div>
+    </div>
+
+    <!-- All Eggs Finished -->
+    <div class="finish-card" id="finish-card">
+      <div style="font-size:3.2rem;">🏆🎉</div>
+      <div style="font-size:1.9rem; font-weight:700; color:#0f172a;">All 6 Eggs Completed!</div>
+      <div style="font-size:1.3rem; font-weight:600; color:#475569;" id="final-summary"></div>
+      <button class="btn" style="background:#dcfce7; border-color:#22c55e; color:#166534; font-size:1.2rem;" onclick="resetGame()">🔄 Play Again</button>
+    </div>
+
+    <div class="bottom-controls">
+      <button class="btn" onclick="resetGame()">🔄 Restart & Shuffle</button>
+    </div>
+  </main>
+
+  <script>
+    const ALL_18_ITEMS = [
+      { word: 'alligator', imgSrc: 'alligator.jpg' },
+      { word: 'ambulance', imgSrc: 'ambulance.jpg' },
+      { word: 'ant',       imgSrc: 'ant.jpg' },
+      { word: 'astronaut', imgSrc: 'astronaut.jpg' },
+      { word: 'banana',    imgSrc: 'Banana .jpg' },
+      { word: 'bat',       imgSrc: 'bat.jpg' },
+      { word: 'bear',      imgSrc: 'bear.jpg' },
+      { word: 'camera',    imgSrc: 'camera.jpg' },
+      { word: 'canoe',     imgSrc: 'canoe.jpg' },
+      { word: 'cap',       imgSrc: 'cap.jpg' },
+      { word: 'castle',    imgSrc: 'castle.jpg' },
+      { word: 'cat',       imgSrc: 'cat.jpg' },
+      { word: 'cookie',    imgSrc: 'cookie.jpg' },
+      { word: 'deer',      imgSrc: 'deer.jpg' },
+      { word: 'doll',      imgSrc: 'doll.jpg' },
+      { word: 'duck',      imgSrc: 'duck.jpg' },
+      { word: 'elbow',     imgSrc: 'Elbow.jpg' },
+      { word: 'elephant',  imgSrc: 'Elephant.jpg' }
+    ];
+
+    const EGG_TEMPLATES = [
+      { id: 'white',  colorName: 'White Egg',  eggFill: '#ffffff', eggStroke: '#94a3b8', stripeColor: '#cbd5e1' },
+      { id: 'blue',   colorName: 'Blue Egg',   eggFill: '#60a5fa', eggStroke: '#2563eb', stripeColor: '#bfdbfe' },
+      { id: 'red',    colorName: 'Red Egg',    eggFill: '#f87171', eggStroke: '#dc2626', stripeColor: '#fecaca' },
+      { id: 'yellow', colorName: 'Yellow Egg', eggFill: '#facc15', eggStroke: '#ca8a04', stripeColor: '#fef08a' },
+      { id: 'purple', colorName: 'Purple Egg', eggFill: '#c084fc', eggStroke: '#9333ea', stripeColor: '#e9d5ff' },
+      { id: 'orange', colorName: 'Orange Egg', eggFill: '#fb923c', eggStroke: '#ea580c', stripeColor: '#fed7aa' }
+    ];
+
+    let remainingEggs = [];
+    let activeEgg = null;
+    let currentPicIndex = 0;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let isTransitioning = false;
+
+    const eggsGrid = document.getElementById('eggs-grid');
+    const insideStage = document.getElementById('inside-stage');
+    const finishCard = document.getElementById('finish-card');
+    const turnBanner = document.getElementById('turn-banner');
+    const eggsLeftPill = document.getElementById('eggs-left-pill');
+    const scorePill = document.getElementById('score-pill');
+    const currentEggBadge = document.getElementById('current-egg-badge');
+    const stepBadge = document.getElementById('step-badge');
+    const currentImg = document.getElementById('current-img');
+    const revealBtn = document.getElementById('reveal-btn');
+    const revealedWord = document.getElementById('revealed-word');
+    const picFrame = document.getElementById('pic-frame');
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function speakWord(word) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(word);
+        utter.lang = 'en-US';
+        utter.rate = 0.78;
+        utter.pitch = 1.08;
+        const voices = window.speechSynthesis.getVoices();
+        const preferred = voices.find(v =>
+          v.lang.startsWith('en') &&
+          (v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Natural'))
+        ) || voices.find(v => v.lang.startsWith('en'));
+        if (preferred) utter.voice = preferred;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function playTone(isCorrect) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = isCorrect ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(isCorrect ? 580 : 220, ctx.currentTime);
+        if (isCorrect) {
+          osc.frequency.exponentialRampToValueAtTime(860, ctx.currentTime + 0.16);
+        }
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.23);
+      } catch (e) {}
+    }
+
+    function eggSvg(fill, stroke, stripe) {
+      return `
+        <svg viewBox="0 0 110 130" width="110" height="130">
+          <path d="M55,8 C25,8 12,52 12,82 C12,108 31,122 55,122 C79,122 98,108 98,82 C98,52 85,8 55,8 Z"
+                fill="${fill}" stroke="${stroke}" stroke-width="5"/>
+          <path d="M16,66 Q55,78 94,66" fill="none" stroke="${stripe}" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="38" cy="44" r="6" fill="${stripe}" opacity="0.85"/>
+          <circle cx="72" cy="44" r="6" fill="${stripe}" opacity="0.85"/>
+          <circle cx="55" cy="96" r="7" fill="${stripe}" opacity="0.85"/>
+        </svg>
+      `;
+    }
+
+    function updateHud() {
+      eggsLeftPill.textContent = `Eggs Left: ${remainingEggs.length}`;
+      scorePill.textContent = `⭐ Correct: ${correctCount}`;
+    }
+
+    function renderEggsGrid() {
+      insideStage.classList.remove('active');
+      finishCard.classList.remove('active');
+
+      if (remainingEggs.length === 0) {
+        eggsGrid.style.display = 'none';
+        turnBanner.style.display = 'none';
+        finishCard.classList.add('active');
+        document.getElementById('final-summary').textContent =
+          `Correct: ${correctCount} / 18  •  Wrong: ${wrongCount}`;
+        updateHud();
+        return;
+      }
+
+      turnBanner.style.display = 'block';
+      eggsGrid.style.display = 'grid';
+      eggsGrid.innerHTML = '';
+
+      remainingEggs.forEach(egg => {
+        const card = document.createElement('div');
+        card.className = 'egg-card';
+        card.style.borderColor = egg.eggStroke;
+
+        card.innerHTML = `
+          <div class="egg-svg-wrap">${eggSvg(egg.eggFill, egg.eggStroke, egg.stripeColor)}</div>
+          <div class="egg-title">${egg.colorName}</div>
+          <div class="egg-tap-pill">Tap to Open!</div>
+        `;
+
+        card.addEventListener('click', () => openEgg(egg));
+        eggsGrid.appendChild(card);
+      });
+
+      updateHud();
+    }
+
+    function openEgg(egg) {
+      activeEgg = egg;
+      currentPicIndex = 0;
+      isTransitioning = false;
+
+      eggsGrid.style.display = 'none';
+      turnBanner.style.display = 'none';
+      insideStage.classList.add('active');
+      insideStage.style.borderColor = egg.eggStroke;
+      currentEggBadge.textContent = egg.colorName;
+
+      showCurrentPicture();
+    }
+
+    function showCurrentPicture() {
+      const item = activeEgg.items[currentPicIndex];
+      stepBadge.textContent = `Picture ${currentPicIndex + 1} / 3`;
+      currentImg.src = encodeURI(item.imgSrc);
+
+      revealedWord.style.display = 'none';
+      revealedWord.textContent = item.word;
+      revealBtn.style.display = 'inline-block';
+    }
+
+    function revealCurrentWord() {
+      const item = activeEgg.items[currentPicIndex];
+      revealedWord.textContent = `🔊 ${item.word}`;
+      revealedWord.style.display = 'inline-block';
+      revealBtn.style.display = 'none';
+      speakWord(item.word);
+    }
+
+    picFrame.addEventListener('click', revealCurrentWord);
+
+    function handleAnswer(isCorrect) {
+      if (isTransitioning) return;
+      isTransitioning = true;
+
+      const item = activeEgg.items[currentPicIndex];
+      if (isCorrect) {
+        correctCount++;
+      } else {
+        wrongCount++;
+      }
+      updateHud();
+
+      // Show the word & pronounce it briefly so student hears the answer
+      revealedWord.textContent = `${isCorrect ? '✔' : '✖'} ${item.word}`;
+      revealedWord.style.display = 'inline-block';
+      revealBtn.style.display = 'none';
+      playTone(isCorrect);
+      speakWord(item.word);
+
+      setTimeout(() => {
+        currentPicIndex++;
+        if (currentPicIndex < activeEgg.items.length) {
+          isTransitioning = false;
+          showCurrentPicture();
+        } else {
+          // Remove the completed egg and return to main screen for next student
+          const finishedName = activeEgg.colorName;
+          remainingEggs = remainingEggs.filter(e => e.id !== activeEgg.id);
+          activeEgg = null;
+          isTransitioning = false;
+          turnBanner.textContent = `🎉 ${finishedName} done! Next student, pick an egg!`;
+          renderEggsGrid();
+        }
+      }, 950);
+    }
+
+    function resetGame() {
+      const shuffled18 = shuffleArray(ALL_18_ITEMS);
+      const shuffledEggs = shuffleArray(EGG_TEMPLATES);
+
+      remainingEggs = shuffledEggs.map((egg, idx) => ({
+        ...egg,
+        items: shuffled18.slice(idx * 3, idx * 3 + 3)
+      }));
+
+      activeEgg = null;
+      currentPicIndex = 0;
+      correctCount = 0;
+      wrongCount = 0;
+      isTransitioning = false;
+      turnBanner.textContent = 'Pick a Color Egg! 🥚';
+      renderEggsGrid();
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {};
+    }
+
+    resetGame();
+  </script>
+</body>
+</html>
